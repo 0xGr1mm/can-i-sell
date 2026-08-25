@@ -49,6 +49,45 @@ UNVERIFIED = "UNVERIFIED"  # nothing flagged it, but no exit was ever simulated
 UNKNOWN = "UNKNOWN"      # no source answered at all
 
 
+
+# The scanner backend is an operator's own stack and may speak any language;
+# this room does not. Map what it says into English, and pass anything
+# unrecognised through unchanged rather than dropping it -- a reason we cannot
+# translate is still a reason the asker should see.
+import re as _re
+
+_PHRASES = [
+    (r"SATILAMIYOR", "CANNOT SELL"),
+    (r"satis simulasyonu gecti", "simulated sell passed"),
+    (r"havuz UniswapV2 degil \(V3/V4/Solidly\) — simule edilemez",
+     "pool is not UniswapV2 (V3/V4/Solidly), cannot simulate"),
+    (r"havuzda token yok", "pool holds none of this token"),
+    (r"havuz okunamadi", "pool could not be read"),
+    (r"sahip listesi alinamadi", "holder list unavailable"),
+    (r"bakiyesi olan sahip bulunamadi", "no holder with a balance found"),
+    (r"tek sahipte basarisiz", "failed for a single holder"),
+    (r"yetersiz", "insufficient"),
+    (r"(\d+) ayri sahipte", r"for \1 distinct holders"),
+    (r"havuz swap'i revert etti", "the pool swap reverted"),
+    (r"havuza transfer revert etti", "the transfer into the pool reverted"),
+    (r"Bilgi: token mintlenebilir", "note: token is mintable"),
+    (r"Kontrat kaynak kodu kapali", "contract source is closed"),
+    (r"LP kilitli/yakilmis degil", "LP is not locked or burned"),
+    (r"Ilk 10 cuzdan arzin %(\d+)'ini tutuyor", r"top 10 wallets hold \1% of supply"),
+    (r"Satis vergisi %(\d+)", r"sell tax \1%"),
+    (r"\(dogrulanmadi\)", "(unconfirmed)"),
+    (r"\(simulasyon\)", "(simulated)"),
+    (r"desteklenmiyor", "unsupported"),
+    (r"simulasyon hatasi", "simulation error"),
+]
+
+
+def _en(text: str) -> str:
+    for pat, rep in _PHRASES:
+        text = _re.sub(pat, rep, text)
+    return text
+
+
 @dataclass
 class Result:
     verdict: str
@@ -210,8 +249,8 @@ async def _run(chain: str, address: str) -> Result:
 
         return Result(
             verdict=_decide(risk.level, risk.checked, sim_v),
-            level=risk.level, reasons=list(risk.reasons),
-            sim_verdict=sim_v, sim_note=sim_note, sim_tax=sim_tax,
+            level=risk.level, reasons=[_en(r) for r in risk.reasons],
+            sim_verdict=sim_v, sim_note=_en(sim_note), sim_tax=sim_tax,
             liquidity=liq,
             sources=sources,
         )
