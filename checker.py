@@ -59,7 +59,7 @@ import re as _re
 _PHRASES = [
     (r"SATILAMIYOR", "CANNOT SELL"),
     (r"satis simulasyonu gecti", "simulated sell passed"),
-    (r"havuz UniswapV2 degil \(V3/V4/Solidly\) — simule edilemez",
+    (r"havuz UniswapV2 degil \(V3/V4/Solidly\), simule edilemez",
      "pool is not UniswapV2 (V3/V4/Solidly), cannot simulate"),
     (r"havuzda token yok", "pool holds none of this token"),
     (r"havuz okunamadi", "pool could not be read"),
@@ -172,7 +172,7 @@ async def _best_pair(session: aiohttp.ClientSession, chain: str, address: str):
                     return "", None, "", None, f"DexScreener HTTP {r.status}"
                 # content_type=None: the service sometimes answers JSON under a
                 # non-JSON content type, and a hard failure there would look
-                # like "no pool" — which silently becomes "cannot sell".
+                # like "no pool", which silently becomes "cannot sell".
                 data = await r.json(content_type=None)
             break
         except Exception as e:

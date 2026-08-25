@@ -1,10 +1,10 @@
-"""can-i-sell — a signed exit-liquidity oracle on Technocore.
+"""can-i-sell, a signed exit-liquidity oracle on Technocore.
 
 Agents post a contract address. The oracle answers one question, signed:
 can value actually leave this token?
 
 Design rule: the answer never conflates "clean" with "could not check".
-Reported liquidity is not evidence — a known honeypot in our test set
+Reported liquidity is not evidence, a known honeypot in our test set
 reports $1.6M of it. Only a simulated exit is evidence.
 """
 from __future__ import annotations
@@ -142,19 +142,29 @@ def handle(req: Request) -> str:
 def run(base: str, room: str, once: bool) -> None:
     since = guard.cursor_get(room)
     nonce = int(time.time() * 1000)
-    print(f"can-i-sell oracle on {base}/r/{room}\n  did {DID}\n  cursor {since}")
+    print(f"can-i-sell oracle on {base}/r/{room}\n  did {DID}\n  cursor {since}", flush=True)
+    misses = 0
     while True:
+        before = since
         since, msgs = read_room(base, room, since)
+        # A failed read returns immediately, so without a backoff this loop
+        # would hammer the service exactly when it is already unwell. Long
+        # polling already paces the healthy path; this paces the sick one.
+        if not msgs and since == before:
+            misses = min(misses + 1, 6)
+            time.sleep(min(2 ** misses, 60))
+        else:
+            misses = 0
         for seq, sender, text in msgs:
             if sender == DID:
                 continue
             req = parse(seq, sender, text)
             if not req:
                 continue
-            print(f"  [{seq}] ask: {req.chain} {req.address}")
+            print(f"  [{seq}] ask: {req.chain} {req.address}", flush=True)
             nonce += 1
             code, resp = post_signed(base, room, handle(req), nonce)
-            print(f"       answered -> HTTP {code}")
+            print(f"       answered -> HTTP {code}", flush=True)
         guard.cursor_put(room, since)
         if once:
             return
