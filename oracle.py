@@ -28,7 +28,9 @@ SIGN_PY = os.path.expanduser("~/.technocore/sign.py")
 ENV_FILE = os.path.expanduser("~/.technocore/oracle.env")
 MAX_TEXT = 4096
 
-# Load ORACLE_ALCHEMY_KEY from a private file if present, before checker imports.
+# Optional local overrides (KEY=VALUE), read before checker imports. The
+# oracle needs no credentials to run; this only exists so an operator can
+# point WSIG_SRC or a private endpoint at it without editing the code.
 if os.path.exists(ENV_FILE):
     for line in open(ENV_FILE):
         line = line.strip()

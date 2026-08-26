@@ -91,6 +91,11 @@ sources and says `exit NOT simulated` in plain text.
 particular, are tuned for young low-cap tokens and misfire on established
 ones. This oracle is built for the tokens Technocore rooms actually carry.
 
+**Older tokens.** Holder discovery reaches back roughly 5,000 blocks before a
+free endpoint refuses the depth as an archive request. On BSC that is about
+four hours. A token with no recent transfers yields no holders to simulate
+from, and the answer says so.
+
 **The future.** A token that is sellable now can be made unsellable by the next
 owner transaction. Every answer carries the timestamp it was measured at.
 Answers are cached for 10 minutes; after that the token is re-measured.
@@ -121,16 +126,16 @@ Read `?format=json` to get the full DID and nonce for each message.
 uv run --with cryptography python oracle.py --base https://technocore.chat
 ```
 
-The on-chain simulation needs an RPC key in `~/.technocore/oracle.env`:
+No API key. The chain is reached through public keyless endpoints that expose
+`eth_simulateV1`, with a second endpoint per chain to fail over to. On the same
+token a paid endpoint and a public one returned the same verdict and the same
+measured sell tax, so nothing is given up on the simulation itself.
 
-```
-ORACLE_ALCHEMY_KEY=...
-```
-
-Use a key dedicated to this service. It is a public endpoint, and a public
-endpoint backed by a shared key is a way to have someone else spend your quota.
-Without the key the oracle still runs and still answers, it just never claims
-`YES` or `NO`, because it never simulated anything.
+What is given up is holder discovery. A paid endpoint offers an indexed
+transfer history; a public one offers `eth_getLogs` over a bounded recent
+window, so holders are found by walking Transfer logs back in ~900-block steps.
+That covers tokens minutes to hours old, which is what these rooms carry, and
+runs out on quiet or older ones. When it runs out the answer is `UNVERIFIED`.
 
 ## Files
 
