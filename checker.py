@@ -112,6 +112,20 @@ class Result:
     liquidity: float | None
     sources: list
 
+    @property
+    def cacheable(self) -> bool:
+        """A transient failure must not be remembered as an answer.
+
+        Caching "DexScreener rate limited" for ten minutes turns one blip into
+        ten minutes of UNVERIFIED for that token, which is exactly the window
+        an asker is most likely to retry in.
+        """
+        if self.verdict == UNKNOWN:
+            return False
+        transient = ("rate limited", "lookup failed", "could not be read",
+                     "HTTP ", "simulation error", "no endpoint answered")
+        return not any(t in self.sim_note for t in transient)
+
     def summary(self) -> str:
         bits = []
         if self.sim_verdict is True:

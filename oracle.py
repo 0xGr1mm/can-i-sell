@@ -137,7 +137,8 @@ def handle(req: Request) -> str:
     r = checker.check(req.chain, req.address)
     payload = {"verdict": r.verdict, "detail": r.summary(),
                "sources": ",".join(r.sources) or "none"}
-    guard.cache_put(req.chain, req.address, payload)
+    if r.cacheable:
+        guard.cache_put(req.chain, req.address, payload)
     return answer_line(req, payload["verdict"], payload["detail"], payload["sources"])
 
 
